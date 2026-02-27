@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FFH4X LITE - Simulador</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css');
+
+        :root {
+            --cor-destaque: #8a2be2;
+            --cor-erro: #e74c3c;
+            --cor-painel: rgba(30, 30, 30, 0.9);
+            --cor-texto-primaria: #ffffff;
+            --cor-borda: #333333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #1a0933, #0d051a);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        #login-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .login-box {
+            background: rgba(20, 10, 35, 0.8);
+            padding: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--cor-destaque);
+            box-shadow: 0 0 30px rgba(138, 43, 226, 0.5);
+            text-align: center;
+            width: 350px;
+            backdrop-filter: blur(5px);
+        }
+        .login-box h1 {
+            color: var(--cor-texto-primaria);
+            font-size: 28px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .input-field {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--cor-destaque);
+            padding: 10px 5px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 25px;
+        }
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background: var(--cor-destaque);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            text-transform: uppercase;
+        }
+        .btn-login .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        .btn-login.error {
+            background: var(--cor-erro);
+            animation: shake 0.5s;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); } 
+            25% { transform: translateX(-5px); } 
+            50% { transform: translateX(5px); } 
+            75% { transform: translateX(-5px); } 
+        }
+
+        #main-content {
+            background: linear-gradient(135deg, #1a0933, #0d051a);
+            min-height: 100vh;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        #main-content.visible {
+            opacity: 1;
+        }
+
+        .painel-container {
+            width: 450px;
+            background-color: var(--cor-painel);
+            backdrop-filter: blur(10px);
+            border-radius: 8px;
+            border: 1px solid var(--cor-borda);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            display: flex;
+            position: absolute;
+            top: 100px;
+            left: 100px;
+            z-index: 100;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .painel-container.escondido {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+        }
+        .nav-lateral {
+            width: 60px;
+            background-color: rgba(0, 0, 0, 0.2);
+            padding: 10px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-right: 1px solid var(--cor-borda);
+        }
+        .nav-btn {
+            width: 40px; height: 40px; margin-bottom: 10px; background-color: var(--cor-destaque);
+            border: none; border-radius: 8px; color: white; font-size: 18px; cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .nav-btn.ativo {
+             box-shadow: 0 0 15px var(--cor-destaque);
+             transform: scale(1.05);
+        }
+        .conteudo-principal { width: 100%; display: flex; flex-direction: column; }
+        .painel-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 15px; background-color: var(--cor-destaque); cursor: move;
+        }
+        .btn-fechar { background: none; border: none; color: white; font-size: 18px; cursor: pointer; }
+        .painel-body { padding: 20px; flex-grow: 1; }
+        .aba-conteudo { display: none; }
+        .aba-conteudo.ativa { display: block; }
+        .grid-controles { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 15px; align-items: center; }
+        .controle-checkbox { display: flex; align-items: center; cursor: pointer; font-size: 15px; }
+        .checkbox-input { display: none; }
+        .checkbox-box {
+            width: 20px; height: 20px; background-color: var(--cor-painel);
+            border: 2px solid var(--cor-destaque);
+            border-radius: 4px; margin-right: 10px;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .checkbox-box i { display: none; color: white; font-size: 12px; }
+        .checkbox-input:checked + .checkbox-box { background-color: var(--cor-destaque); }
+        .checkbox-input:checked + .checkbox-box i { display: block; }
+        .status-notificacao {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background-color: rgba(0,0,0,0.8); color: white; padding: 10px 20px;
+            border-radius: 8px; border-top: 2px solid var(--cor-destaque);
+            z-index: 200; opacity: 0; transition: opacity 0.5s, transform 0.5s;
+        }
+        .status-notificacao.visivel { opacity: 1; transform: translateX(-50%) translateY(-20px); }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>FFH4X LITE</h1>
+            <form id="login-form">
+                <input type="text" id="username" class="input-field" placeholder="Usuário" required>
+                <input type="password" id="password" class="input-field" placeholder="Senha" required>
+                <button type="submit" class="btn-login">
+                    <span class="btn-text">Entrar</span>
+                    <div class="spinner"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <div class="status-notificacao" id="statusNotificacao"></div>
+        <div class="painel-container" id="painel">
+            <nav class="nav-lateral">
+                <button class="nav-btn ativo" data-aba="aim"><i class="fa-solid fa-crosshairs"></i></button>
+                <button class="nav-btn" data-aba="esp"><i class="fa-solid fa-eye"></i></button>
+                <button class="nav-btn" data-aba="misc"><i class="fa-solid fa-cog"></i></button>
+            </nav>
+            <main class="conteudo-principal">
+                <header class="painel-header" id="painelHeader">
+                    <div class="header-titulo">FFH4X LITE</div>
+                    <button class="btn-fechar" id="btnFechar"><i class="fa-solid fa-times"></i></button>
+                </header>
+                <div class="painel-body">
+                    <div class="aba-conteudo ativa" id="aba-aim">
+                        <div class="grid-controles">
+                            <label class="controle-checkbox"><input type="checkbox" class="checkbox-input"> <span class="checkbox-box"><i class="fa-solid fa-check"></i></span> Ativar Aimbot</label>
+                            <label class="controle-checkbox"><input type="checkbox" class="checkbox-input"> <span class="checkbox-box"><i class="fa-solid fa-check"></i></span> Exibir FOV</label>
+                        </div>
+                    </div>
+                    <div class="aba-conteudo" id="aba-esp">
+                        <div class="grid-controles">
+                            <label class="controle-checkbox"><input type="checkbox" class="checkbox-input"> <span class="checkbox-box"><i class="fa-solid fa-check"></i></span> Ativar ESP</label>
+                            <label class="controle-checkbox"><input type="checkbox" class="checkbox-input"> <span class="checkbox-box"><i class="fa-solid fa-check"></i></span> ESP Linha</label>
+                        </div>
+                    </div>
+                    <div class="aba-conteudo" id="aba-misc">
+                        <div class="grid-controles">
+                            <label class="controle-checkbox"><input type="checkbox" class="checkbox-input"> <span class="checkbox-box"><i class="fa-solid fa-check"></i></span> Ativar Bypass</label>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginForm = document.getElementById('login-form');
+            const loginScreen = document.getElementById('login-screen');
+            const mainContent = document.getElementById('main-content');
+            const btnLogin = loginForm.querySelector('.btn-login');
+            const btnText = btnLogin.querySelector('.btn-text');
+            const spinner = btnLogin.querySelector('.spinner');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const statusNotificacao = document.getElementById('statusNotificacao');
+
+            function mostrarNotificacao(mensagem) {
+                statusNotificacao.textContent = mensagem;
+                statusNotificacao.classList.add('visivel');
+                setTimeout(() => statusNotificacao.classList.remove('visivel'), 1500);
+            }
+
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (usernameInput.value === 'Ruan' && passwordInput.value === 'Xiter') {
+                    btnText.style.display = 'none';
+                    spinner.style.display = 'block';
+                    btnLogin.disabled = true;
+                    setTimeout(() => {
+                        loginScreen.classList.add('hidden');
+                        mainContent.classList.add('visible');
+                        mostrarNotificacao('Login Realizado!');
+                    }, 1500);
+                } else {
+                    btnLogin.classList.add('error');
+                    btnText.textContent = 'Dados Inválidos';
+                    setTimeout(() => {
+                        btnLogin.classList.remove('error');
+                        btnText.textContent = 'Entrar';
+                    }, 1500);
+                }
+            });
+
+            const painel = document.getElementById('painel');
+            const painelHeader = document.getElementById('painelHeader');
+            const btnFechar = document.getElementById('btnFechar');
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const abasConteudo = document.querySelectorAll('.aba-conteudo');
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    navButtons.forEach(btn => btn.classList.remove('ativo'));
+                    button.classList.add('ativo');
+                    abasConteudo.forEach(aba => aba.classList.remove('ativa'));
+                    document.getElementById('aba-' + button.dataset.aba).classList.add('ativa');
+                });
+            });
+
+            btnFechar.addEventListener('click', () => painel.classList.add('escondido'));
+
+            let isDragging = false;
+            let offset = { x: 0, y: 0 };
+            painelHeader.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                offset = { x: e.clientX - painel.offsetLeft, y: e.clientY - painel.offsetTop };
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    painel.style.left = `${e.clientX - offset.x}px`;
+                    painel.style.top = `${e.clientY - offset.y}px`;
+                } 
+            });
+            document.addEventListener('mouseup', () => { isDragging = false; });
+            
+            let lastTap = 0;
+            document.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 3) {
+                    const currentTime = new Date().getTime();
+                    if ((currentTime - lastTap) < 300) {
+                        painel.classList.toggle('escondido');
+                        e.preventDefault();
+                    }
+                    lastTap = currentTime;
+                }
+            }, { passive: false });
+        });
+    </script>
+</body>
+</html>
